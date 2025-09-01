@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Приглашение на свадьбу</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Great+Vibes&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Cormorant Garamond', serif;
+            color: #5a5a5a;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #fdf6f0 0%, #f8e9e9 100%);
+        }
+
+        /* Динамический свадебный фон */
+        .wedding-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .floating-element {
+            position: absolute;
+            opacity: 0.6;
+            animation-name: floating;
+            animation-timing-function: ease-in-out;
+            animation-iteration-count: infinite;
+        }
+
+        .floating-heart {
+            color: #ff9eb5;
+            font-size: 24px;
+        }
+
+        .floating-ring {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #d4af87;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(212, 175, 135, 0.5);
+        }
+
+        .floating-flower {
+            width: 25px;
+            height: 25px;
+            background: radial-gradient(circle, #ffd6e7 0%, #ff9ec9 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            transform: rotate(45deg);
+        }
+
+        .floating-sparkle {
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes floating {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            50% {
+                transform: translate(0, -20px) rotate(10deg);
+            }
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+        }
+
+        .main-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(255, 253, 250, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            position: relative;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            margin: 0 auto;
+        }
+        
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(to right, #d4af87, #e8c4b4, #d4af87);
+            border-radius: 10px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            position: relative;
+        }
+        
+        .ornament {
+            font-size: 28px;
+            color: #d4af87;
+            margin-bottom: 10px;
+        }
+
+        
+        h1 {
+            font-size: 2.8rem;
+            color: #d4af87;
+            margin-bottom: 20px;
+            font-weight: 400;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .names {
+            font-size: 3.8rem;
+            margin: 30px 0;
+            color: #b88c7d;
+            font-family: 'Great Vibes', cursive;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        
+        .date-place {
+            background: linear-gradient(to right, rgba(212, 175, 135, 0.15), rgba(232, 196, 180, 0.15));
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            text-align: center;
+            border: 1px solid rgba(212, 175, 135, 0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        .date {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #b88c7d;
+            font-weight: 600;
+        }
+        
+        .time {
+            font-size: 1.6rem;
+            margin-bottom: 15px;
+            color: #d4af87;
+            font-weight: 500;
+        }
+        
+        .place {
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+        }
+        
+        .address {
+            font-size: 1.2rem;
+            opacity: 0.8;
+        }
+        
+        .countdown {
+            margin: 40px 0;
+            padding: 25px;
+            background: linear-gradient(to right, rgba(212, 175, 135, 0.15), rgba(232, 196, 180, 0.15));
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(212, 175, 135, 0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        .countdown-title {
+            margin-bottom: 25px;
+            color: #b88c7d;
+            font-size: 1.8rem;
+            font-weight: 500;
+        }
+        
+        .timer {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .timer-unit {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 20px 15px;
+            border-radius: 10px;
+            min-width: 90px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(212, 175, 135, 0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        .timer-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #d4af87;
+            margin-bottom: 5px;
+        }
+        
+        .timer-label {
+            font-size: 0.9rem;
+            color: #b88c7d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .details {
+            background: linear-gradient(to right, rgba(212, 175, 135, 0.15), rgba(232, 196, 180, 0.15));
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            border: 1px solid rgba(212, 175, 135, 0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        .ciscis {
+            line-height: 1.35;
+            font-size: 28px;
+        }
+
+        .details h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #b88c7d;
+            font-weight: 500;
+            font-size: 1.8rem;
+        }
+        
+        .program {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            margin-top: 20px;
+        }
+        
+        .program-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px dashed #e8d6cb;
+            gap: 20px;
+        }
+        
+        .program-time {
+            font-weight: bold;
+            min-width: 110px;
+            color: #d4af87;
+            font-size: 1.3rem;
+        }
+        
+        .program-description {
+            flex: 1;
+            font-size: 1.3rem;
+        }
+        
+        /* Новые стили для добавленных блоков */
+        .philosophy {
+            text-align: center;
+            padding: 40px 30px;
+            margin: 30px 0;
+            background: linear-gradient(to right, rgba(212, 175, 135, 0.15), rgba(232, 196, 180, 0.15));
+            border-radius: 15px;
+            border: 1px solid rgba(212, 175, 135, 0.3);
+            font-style: italic;
+            line-height: 1.8;
+            backdrop-filter: blur(5px);
+        }
+        
+        .philosophy-text {
+            font-size: 1.4rem;
+            color: #b88c7d;
+            margin-bottom: 15px;
+        }
+        
+        .location {
+            margin: 30px 0;
+            padding: 30px;
+            background: linear-gradient(to right, rgba(212, 175, 135, 0.15), rgba(232, 196, 180, 0.15));
+            border-radius: 15px;
+            border: 1px solid rgba(212, 175, 135, 0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        .location h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #b88c7d;
+            font-weight: 500;
+            font-size: 1.8rem;
+        }
+        
+        .location-info {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+        
+        .map-container {
+            height: 300px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .transport-info {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            font-size: 1.1rem;
+        }
+        
+        /* Стили для QR-кода */
+        .qr-section {
+            margin: 30px 0;
+            padding: 30px;
+            background: linear-gradient(to right, rgba(212, 175, 135, 0.15), rgba(232, 196, 180, 0.15));
+            border-radius: 15px;
+            border: 1px solid rgba(212, 175, 135, 0.3);
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+        
+        .qr-section h2 {
+            margin-bottom: 25px;
+            color: #b88c7d;
+            font-weight: 500;
+            font-size: 1.8rem;
+        }
+        
+        .qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .qr-code {
+            width: 180px;
+            height: 180px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(212, 175, 135, 0.3);
+        }
+        
+        .qr-code img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        
+        .qr-placeholder {
+            width: 150px;
+            height: 150px;
+            background: #f0f0f0;
+            border: 2px dashed #d4af87;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #b88c7d;
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .qr-text {
+            font-size: 1.1rem;
+            color: #b88c7d;
+            max-width: 400px;
+            line-height: 1.6;
+        }
+        
+        .qr-link {
+            color: #d4af87;
+            text-decoration: none;
+            font-weight: 600;
+            border-bottom: 1px dashed #d4af87;
+            transition: all 0.3s;
+        }
+        
+        .qr-link:hover {
+            color: #b88c7d;
+            border-bottom-color: #b88c7d;
+        }
+        
+        .rsvp {
+            text-align: center;
+            margin: 40px 0 30px;
+        }
+        
+        .rsvp-btn {
+            background: linear-gradient(to right, #d4af87, #c19a67);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 20px rgba(193, 154, 103, 0.3);
+            margin-bottom: 20px;
+        }
+        
+        .rsvp-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(193, 154, 103, 0.4);
+        }
+        
+        .rsvp-btn:active {
+            transform: translateY(1px);
+        }
+        
+        .admin-panel {
+            background: rgba(184, 140, 125, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border: 1px solid rgba(184, 140, 125, 0.3);
+            backdrop-filter: blur(5px);
+        }
+        
+        .admin-panel h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #b88c7d;
+        }
+        
+        .admin-btn {
+            background: #b88c7d;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .admin-btn:hover {
+            background: #a17a6c;
+        }
+        
+        .guest-list {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+            margin-top: 20px;
+            text-align: left;
+        }
+        
+        .guest-list.show {
+            max-height: 500px;
+        }
+        
+        .guest-item {
+            padding: 12px;
+            border-bottom: 1px solid #e8d6cb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .guest-info {
+            flex: 1;
+        }
+        
+        .guest-name {
+            font-weight: bold;
+            color: #b88c7d;
+        }
+        
+        .guest-date {
+            font-size: 0.9rem;
+            color: #a38f84;
+        }
+        
+        .guest-count {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #b88c7d;
+        }
+        
+        .export-btn {
+            background: #d4af87;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 15px;
+            display: inline-block;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: #d4af87;
+            font-size: 1rem;
+            border-top: 1px solid rgba(212, 175, 135, 0.3);
+        }
+        
+        .heart {
+            color: #e67285;
+            display: inline-block;
+            margin: 0 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .names {
+                font-size: 2.8rem;
+            }
+            
+            .date {
+                font-size: 1.6rem;
+            }
+            
+            .time {
+                font-size: 1.3rem;
+            }
+            
+            .place, .address {
+                font-size: 1.1rem;
+            }
+            
+            .philosophy-text {
+                font-size: 1.2rem;
+            }
+            
+            .timer-unit {
+                min-width: 70px;
+                padding: 15px 10px;
+            }
+            
+            .timer-number {
+                font-size: 2rem;
+            }
+            
+            .program-time {
+                min-width: 90px;
+            }
+            
+            .guest-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            .map-container {
+                height: 250px;
+            }
+            
+            .qr-container {
+                flex-direction: column;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .names {
+                font-size: 2.2rem;
+            }
+            
+            .philosophy {
+                padding: 25px 20px;
+            }
+            
+            .philosophy-text {
+                font-size: 1.1rem;
+            }
+            
+            .location {
+                padding: 20px;
+            }
+            
+            .timer {
+                gap: 10px;
+            }
+            
+            .timer-unit {
+                min-width: 60px;
+                padding: 12px 8px;
+            }
+            
+            .timer-number {
+                font-size: 1.7rem;
+            }
+            
+            .timer-label {
+                font-size: 0.8rem;
+            }
+            
+            .program-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            .program-time {
+                min-width: auto;
+            }
+            
+            .rsvp-btn {
+                padding: 15px 30px;
+                font-size: 1.1rem;
+            }
+            
+            .map-container {
+                height: 200px;
+            }
+            
+            .qr-code {
+                width: 150px;
+                height: 150px;
+            }
+            
+            .qr-placeholder {
+                width: 130px;
+                height: 130px;
+                font-size: 0.8rem;
+            }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .modal h3 {
+            margin-bottom: 20px;
+            color: #b88c7d;
+            text-align: center;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #b88c7d;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d4af87;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+        }
+        
+        .form-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            flex: 1;
+        }
+        
+        .submit-btn {
+            background: #d4af87;
+            color: white;
+        }
+        
+        .cancel-btn {
+            background: #f0f0f0;
+            color: #5a5a5a;
+        }
+        
+        .password-form {
+            margin-top: 20px;
+        }
+
+        .philosophy-text {
+            font-size: 28px;
+            line-height: 1.35;
+        }
+        
+        .error-message {
+            color: #e67285;
+            text-align: center;
+            margin-top: 15px;
+            font-weight: 500;
+            display: none;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 1s ease forwards;
+        }
+        
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 42px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #b88c7d;
+        }
+        
+        .password-input-container {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <!-- Динамический свадебный фон -->
+    <div class="wedding-background" id="weddingBackground"></div>
+    
+    <div class="main-container">
+        <div class="container">
+            <header>
+                <div class="ornament">✻</div>
+                <h1>СЕРДЕЧНО ПРИГЛАШАЕМ</h1>
+                <div class="ornament">✻</div>
+                <div class="names">Валентина & Максим</div>
+                <div class="ornament">✻</div>
+            </header>
+            
+            <section class="date-place">
+                <div class="date">27 Сентября 2025 года</div>
+                <div class="time">в 9:40</div>
+                <div class="place">Центральный ЗАГС</div>
+                <div class="address">ул. Советская, 47</div>
+            </section>
+            
+            <!-- Новый блок с философией мероприятия -->
+            <section class="philosophy">
+                <div class="philosophy-text">
+                    Никакой официальности, суеты и торжественных речей.<br>
+                    Только близкие люди, без которых мы&nbsp;не&nbsp;представляем этот день.
+    Мы&nbsp;будем признательны вам, если на&nbsp;свадьбе вы&nbsp;воздержитесь от&nbsp;криков &laquo;Горьko!&raquo;, ведь поцелуй&nbsp;&mdash; знак выражения чувств. Он&nbsp;не&nbsp;может быть по&nbsp;заказу.
+                </div>
+            </section>
+            
+            <section class="countdown">
+                <h2 class="countdown-title">До нашего торжества осталось:</h2>
+                <div class="timer">
+                    <div class="timer-unit">
+                        <div class="timer-number" id="days">0</div>
+                        <div class="timer-label">дней</div>
+                    </div>
+                    <div class="timer-unit">
+                        <div class="timer-number" id="hours">0</div>
+                        <div class="timer-label">часов</div>
+                    </div>
+                    <div class="timer-unit">
+                        <div class="timer-number" id="minutes">0</div>
+                        <div class="timer-label">минут</div>
+                    </div>
+                    <div class="timer-unit">
+                        <div class="timer-number" id="seconds">0</div>
+                        <div class="timer-label">секунд</div>
+                    </div>
+                </div>
+            </section>
+            
+            <section class="details">
+                <h2>Программа дня</h2>
+                <div class="program">
+                    <div class="program-item">
+                        <div class="program-time">9:40</div>
+                        <div class="program-description">Сбор гостей у ЗАГСа</div>
+                    </div>
+                    <div class="program-item">
+                        <div class="program-time">9:50</div>
+                        <div class="program-description">Торжественная церемония</div>
+                    </div>
+                    <div class="program-item">
+                        <div class="program-time">10:40</div>
+                        <div class="program-description">Отправление автобусом до загородного дома</div>
+                    </div>
+                    <div class="program-item">
+                        <div class="program-time">~11:30 и до 12:00 следующего дня</div>
+                        <div class="program-description">
+                            <span class="myau">Туса - джуса, наслаждайтесь</span> 
+                            <svg width="20px" height="20px" viewBox="0 0 1024 1024" class="icon"  version="1.1" xmlns="http://www.w3.org/2000/svg"><path d="M506.6 423.6m-29.8 0a29.8 29.8 0 1 0 59.6 0 29.8 29.8 0 1 0-59.6 0Z" fill="#0F0F0F" /><path d="M717.8 114.5c-83.5 0-158.4 65.4-211.2 122-52.7-56.6-127.7-122-211.2-122-159.5 0-273.9 129.3-273.9 288.9C21.5 562.9 429.3 913 506.6 913s485.1-350.1 485.1-509.7c0.1-159.5-114.4-288.8-273.9-288.8z" fill="#FAFCFB" /><path d="M506.6 926c-22 0-61-20.1-116-59.6-51.5-37-109.9-86.4-164.6-139-65.4-63-217.5-220.6-217.5-324 0-81.4 28.6-157.1 80.6-213.1 53.2-57.2 126.4-88.8 206.3-88.8 40 0 81.8 14.1 124.2 41.9 28.1 18.4 56.6 42.8 86.9 74.2 30.3-31.5 58.9-55.8 86.9-74.2 42.5-27.8 84.3-41.9 124.2-41.9 79.9 0 153.2 31.5 206.3 88.8 52 56 80.6 131.7 80.6 213.1 0 103.4-152.1 261-217.5 324-54.6 52.6-113.1 102-164.6 139-54.8 39.5-93.8 59.6-115.8 59.6zM295.4 127.5c-72.6 0-139.1 28.6-187.3 80.4-47.5 51.2-73.7 120.6-73.7 195.4 0 64.8 78.3 178.9 209.6 305.3 53.8 51.8 111.2 100.3 161.7 136.6 56.1 40.4 88.9 54.8 100.9 54.8s44.7-14.4 100.9-54.8c50.5-36.3 108-84.9 161.7-136.6 131.2-126.4 209.6-240.5 209.6-305.3 0-74.9-26.2-144.2-73.7-195.4-48.2-51.9-114.7-80.4-187.3-80.4-61.8 0-127.8 38.5-201.7 117.9-2.5 2.6-5.9 4.1-9.5 4.1s-7.1-1.5-9.5-4.1C423.2 166 357.2 127.5 295.4 127.5z" fill="#141414" /><path d="M353.9 415.6m-33.8 0a33.8 33.8 0 1 0 67.6 0 33.8 33.8 0 1 0-67.6 0Z" fill="#0F0F0F" /><path d="M659.3 415.6m-33.8 0a33.8 33.8 0 1 0 67.6 0 33.8 33.8 0 1 0-67.6 0Z" fill="#0F0F0F" /><path d="M411.6 538.5c0 52.3 42.8 95 95 95 52.3 0 95-42.8 95-95v-31.7h-190v31.7z" fill="#5B5143" /><path d="M506.6 646.5c-59.6 0-108-48.5-108-108v-31.7c0-7.2 5.8-13 13-13h190.1c7.2 0 13 5.8 13 13v31.7c0 59.5-48.5 108-108.1 108z m-82-126.7v18.7c0 45.2 36.8 82 82 82s82-36.8 82-82v-18.7h-164z" fill="#141414" /><path d="M450.4 578.9a54.7 27.5 0 1 0 109.4 0 54.7 27.5 0 1 0-109.4 0Z" fill="#EA64F9" /><path d="M256 502.7a32.1 27.5 0 1 0 64.2 0 32.1 27.5 0 1 0-64.2 0Z" fill="#EFAFF9" /><path d="M703.3 502.7a32.1 27.5 0 1 0 64.2 0 32.1 27.5 0 1 0-64.2 0Z" fill="#EFAFF9" /></svg>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="qr-section">
+            <h2 class="ciscis"><i>Пожалуйста, не дарите нам цветы, они не переживут этого праздника. Если хотите сделать приятно, лучше подарите картриджи для фотоаппарата, чтобы было, что вспомнить.</i></h2>
+            <div class="qr-container">
+                <div class="qr-code">
+                    <div class="qr-placeholder">        
+  
+  <svg
+    version="1.1"
+    viewBox="0 0 2871 2871"
+    width="256px"
+    height="256px"
+    
+    xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  >
+    <defs>
+      <rect id="rect-0" width="100" height="100" fill="#000000"/>
+      <path
+        id="empty-0"
+        d="M0,28.6v42.9C0,87.3,12.8,100,28.6,100h42.9c15.9,0,28.6-12.8,28.6-28.6V28.6C100,12.7,87.2,0,71.4,0H28.6 C12.8,0,0,12.8,0,28.6z"
+        fill="#000000"
+      />
+      <path id="b-0" d="M0,0 L66,0 C84.7776815,-3.44940413e-15 100,15.2223185 100,34 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" transform="rotate(-90 50 50)" fill="#000000"/>
+      <path id="r-0" d="M0,0 L66,0 C84.7776815,-3.44940413e-15 100,15.2223185 100,34 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" transform="rotate(-180 50 50)" fill="#000000"/>
+      <path id="l-0" d="M0,0 L66,0 C84.7776815,-3.44940413e-15 100,15.2223185 100,34 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" fill="#000000"/>
+      <path id="t-0" d="M0,0 L66,0 C84.7776815,-3.44940413e-15 100,15.2223185 100,34 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" transform="rotate(90 50 50)" fill="#000000"/>
+      <path id="l-0" d="M0,0 L100,0 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" transform="rotate(-90 50 50)" fill="#000000"/>
+      <path id="lt-0" d="M0,0 L100,0 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" fill="#000000"/>
+      <path id="lb-0" d="M0,0 L100,0 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" transform="rotate(-90 50 50)" fill="#000000"/>
+      <path id="rb-0" d="M0,0 L100,0 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" transform="rotate(-180 50 50)" fill="#000000"/>
+      <path id="rt-0" d="M0,0 L100,0 L100,66 C100,84.7776815 84.7776815,100 66,100 L0,100 L0,0 Z" transform="rotate(90 50 50)" fill="#000000"/>
+      <path
+        id="n_lt-0"
+        d="M30.5,2V0H0v30.5h2C2,14.7,14.8,2,30.5,2z"
+        fill="#000000"
+      />
+      <path
+        id="n_lb-0"
+        d="M2,69.5H0V100h30.5v-2C14.7,98,2,85.2,2,69.5z"
+        fill="#000000"
+      />
+      <path
+        id="n_rt-0"
+        d="M98,30.5h2V0H69.5v2C85.3,2,98,14.8,98,30.5z"
+        fill="#000000"
+      />
+      <path id="n_rb-0"
+        d="M69.5,98v2H100V69.5h-2C98,85.3,85.2,98,69.5,98z"
+        fill="#000000"
+      />
+      <path
+        id="point-0"
+        fill="#000000"
+        d="M600.001786,457.329333 L600.001786,242.658167 C600.001786,147.372368 587.039517,124.122784 581.464617,118.535383 C575.877216,112.960483 552.627632,99.9982143 457.329333,99.9982143 L242.670667,99.9982143 C147.372368,99.9982143 124.122784,112.960483 118.547883,118.535383 C112.972983,124.122784 99.9982143,147.372368 99.9982143,242.658167 L99.9982143,457.329333 C99.9982143,552.627632 112.972983,575.877216 118.547883,581.464617 C124.122784,587.027017 147.372368,600.001786 242.670667,600.001786 L457.329333,600.001786 C552.627632,600.001786 575.877216,587.027017 581.464617,581.464617 C587.039517,575.877216 600.001786,552.627632 600.001786,457.329333 Z M457.329333,0 C653.338333,0 700,46.6616668 700,242.658167 C700,438.667167 700,261.332833 700,457.329333 C700,653.338333 653.338333,700 457.329333,700 C261.332833,700 438.667167,700 242.670667,700 C46.6616668,700 0,653.338333 0,457.329333 C0,261.332833 0,352.118712 0,242.658167 C0,46.6616668 46.6616668,0 242.670667,0 C438.667167,0 261.332833,0 457.329333,0 Z M395.996667,200 C480.004166,200 500,220.008332 500,303.990835 C500,387.998334 500,312.001666 500,395.996667 C500,479.991668 480.004166,500 395.996667,500 C312.001666,500 387.998334,500 304.003333,500 C220.008332,500 200,479.991668 200,395.996667 C200,312.001666 200,350.906061 200,303.990835 C200,220.008332 220.008332,200 304.003333,200 C387.998334,200 312.001666,200 395.996667,200 Z"
+      />
+      <g id="vk_logo-0">
+        <path
+          fill="#07f"
+          d="M83.3334 363.333C83.3334 231.34 83.3334 165.343 124.338 124.338C165.343 83.3333 231.34              83.3333 363.333 83.3333H386.667C518.66 83.3333 584.657 83.3333 625.662 124.338C666.667 165.343              666.667 231.34 666.667 363.333V386.667C666.667 518.66 666.667 584.657 625.662 625.662C584.657              666.667 518.66 666.667 386.667 666.667H363.333C231.34 666.667 165.343 666.667 124.338 625.662C83.3334              584.657 83.3334 518.66 83.3334 386.667V363.333Z"
+        />
+        <path
+          fill="#FFF"
+          d="M394.907 508.681C263.293 508.681 183.442 417.365 180.313 265.625H246.972C249.05 377.09              299.763 424.323 338.638 434.036V265.625H402.519V361.82C440.016 357.664 479.264 313.909              492.456 265.625H555.333C545.27 325 502.543 368.754 472.353 386.803C502.566 401.395 551.177              439.593 569.926 508.681H500.815C486.222 462.498 450.476 426.728 402.542 421.872V508.681H394.907Z"
+        />
+      </g>
+      <clipPath id="logo-mask-0">
+        <rect x="0" y="0" width="750" height="750" />
+      </clipPath>
+    </defs>
+
+    
+      <rect
+        x="0"
+        width="2871"
+        height="2871"
+        rx="404"
+        fill="#ffffff"
+      />
+
+    <g transform="translate(235.51171875, 235.51171875) scale(0.84375)">
+      <g transform="translate(776,0)"><use xlink:href="#b-0"/></g>
+<g transform="translate(970,0)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1067,0)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1164,0)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,0)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,0)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1649,0)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1746,0)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1940,0)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(776,97)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(873,97)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1164,97)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,97)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1552,97)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1649,97)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1746,97)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1843,97)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(776,194)"><use xlink:href="#t-0"/></g>
+<g transform="translate(873,194)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(970,194)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1067,194)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1164,194)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,194)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,194)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1843,194)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1940,194)"><use xlink:href="#l-0"/></g>
+<g transform="translate(873,291)"><use xlink:href="#r-0"/></g>
+<g transform="translate(970,291)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1067,291)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1164,291)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,291)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,291)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1455,291)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1649,291)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1746,291)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1843,291)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1067,388)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1164,388)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,388)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,388)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(1455,388)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1552,388)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1746,388)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1843,388)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1940,388)"><use xlink:href="#l-0"/></g>
+<g transform="translate(776,485)"><use xlink:href="#b-0"/></g>
+<g transform="translate(970,485)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1164,485)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1455,485)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1552,485)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1746,485)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(776,582)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(873,582)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(970,582)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1164,582)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1358,582)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1552,582)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1746,582)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1940,582)"><use xlink:href="#b-0"/></g>
+<g transform="translate(776,679)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(873,679)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(970,679)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,679)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1455,679)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1940,679)"><use xlink:href="#t-0"/></g>
+<g transform="translate(194,776)"><use xlink:href="#r-0"/></g>
+<g transform="translate(291,776)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(388,776)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(582,776)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(679,776)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(776,776)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(873,776)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(970,776)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1067,776)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1746,776)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1843,776)"><use xlink:href="#l-0"/></g>
+<g transform="translate(2037,776)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2134,776)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,776)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(2522,776)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2619,776)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2716,776)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(0,873)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(97,873)"><use xlink:href="#b-0"/></g>
+<g transform="translate(388,873)"><use xlink:href="#t-0"/></g>
+<g transform="translate(582,873)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(679,873)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(776,873)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(970,873)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,873)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1552,873)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(2134,873)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,873)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2328,873)"><use xlink:href="#l-0"/></g>
+<g transform="translate(2716,873)"><use xlink:href="#t-0"/></g>
+<g transform="translate(0,970)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(97,970)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(194,970)"><use xlink:href="#l-0"/></g>
+<g transform="translate(485,970)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(582,970)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(679,970)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(776,970)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(873,970)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(970,970)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1067,970)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1649,970)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1940,970)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2037,970)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(2134,970)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,970)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(0,1067)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(485,1067)"><use xlink:href="#t-0"/></g>
+<g transform="translate(679,1067)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(776,1067)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(873,1067)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(1067,1067)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1164,1067)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1649,1067)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1940,1067)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2037,1067)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,1067)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1067)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(2425,1067)"><use xlink:href="#b-0"/></g>
+<g transform="translate(2522,1067)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2619,1067)"><use xlink:href="#b-0"/></g>
+<g transform="translate(0,1164)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(97,1164)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(291,1164)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(388,1164)"><use xlink:href="#l-0"/></g>
+<g transform="translate(582,1164)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(970,1164)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1164,1164)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,1164)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1552,1164)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1746,1164)"><use xlink:href="#b-0"/></g>
+<g transform="translate(2037,1164)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1164)"><use xlink:href="#t-0"/></g>
+<g transform="translate(2328,1164)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2425,1164)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,1164)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2619,1164)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2716,1164)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(97,1261)"><use xlink:href="#t-0"/></g>
+<g transform="translate(291,1261)"><use xlink:href="#t-0"/></g>
+<g transform="translate(873,1261)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1164,1261)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1358,1261)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1455,1261)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1746,1261)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1843,1261)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1940,1261)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2037,1261)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,1261)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(2328,1261)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2425,1261)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(2716,1261)"><use xlink:href="#t-0"/></g>
+<g transform="translate(0,1358)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(582,1358)"><use xlink:href="#r-0"/></g>
+<g transform="translate(679,1358)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(776,1358)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1067,1358)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1261,1358)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1552,1358)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1649,1358)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1940,1358)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(2037,1358)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,1358)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1358)"><use xlink:href="#l-0"/></g>
+<g transform="translate(97,1455)"><use xlink:href="#b-0"/></g>
+<g transform="translate(291,1455)"><use xlink:href="#b-0"/></g>
+<g transform="translate(679,1455)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(873,1455)"><use xlink:href="#r-0"/></g>
+<g transform="translate(970,1455)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1067,1455)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1164,1455)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1455,1455)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1552,1455)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1649,1455)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(1843,1455)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(2037,1455)"><use xlink:href="#t-0"/></g>
+<g transform="translate(2328,1455)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(2425,1455)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(2619,1455)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2716,1455)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(0,1552)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(97,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(291,1552)"><use xlink:href="#t-0"/></g>
+<g transform="translate(485,1552)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(582,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(679,1552)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(970,1552)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1067,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1164,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,1552)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1455,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1552)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2328,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2425,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,1552)"><use xlink:href="#l-0"/></g>
+<g transform="translate(2716,1552)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(0,1649)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(97,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(194,1649)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(388,1649)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(485,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(776,1649)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1455,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1552,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1649,1649)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1940,1649)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(2037,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2328,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2425,1649)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2619,1649)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2716,1649)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(0,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(194,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(291,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(388,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(485,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(582,1746)"><use xlink:href="#l-0"/></g>
+<g transform="translate(776,1746)"><use xlink:href="#t-0"/></g>
+<g transform="translate(970,1746)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1067,1746)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1164,1746)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1261,1746)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1455,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1746,1746)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1940,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,1746)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1746)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(2425,1746)"><use xlink:href="#t-0"/></g>
+<g transform="translate(0,1843)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(194,1843)"><use xlink:href="#t-0"/></g>
+<g transform="translate(679,1843)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(970,1843)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1164,1843)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1261,1843)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(1358,1843)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1455,1843)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1552,1843)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1649,1843)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1940,1843)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2037,1843)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2134,1843)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1843)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2328,1843)"><use xlink:href="#b-0"/></g>
+<g transform="translate(2619,1843)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2716,1843)"><use xlink:href="#l-0"/></g>
+<g transform="translate(0,1940)"><use xlink:href="#t-0"/></g>
+<g transform="translate(291,1940)"><use xlink:href="#r-0"/></g>
+<g transform="translate(388,1940)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(485,1940)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(582,1940)"><use xlink:href="#l-0"/></g>
+<g transform="translate(873,1940)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1358,1940)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1455,1940)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(1746,1940)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1940,1940)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2037,1940)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,1940)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,1940)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2328,1940)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,1940)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(776,2037)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(873,2037)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(970,2037)"><use xlink:href="#b-0"/></g>
+<g transform="translate(1164,2037)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1261,2037)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1358,2037)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1843,2037)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1940,2037)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2328,2037)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2425,2037)"><use xlink:href="#l-0"/></g>
+<g transform="translate(2619,2037)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(2716,2037)"><use xlink:href="#l-0"/></g>
+<g transform="translate(873,2134)"><use xlink:href="#r-0"/></g>
+<g transform="translate(970,2134)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1067,2134)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1261,2134)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1358,2134)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(1746,2134)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1843,2134)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1940,2134)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,2134)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(2328,2134)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2619,2134)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1067,2231)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1164,2231)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1649,2231)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1746,2231)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1843,2231)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1940,2231)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,2231)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2328,2231)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2425,2231)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(2619,2231)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(2716,2231)"><use xlink:href="#b-0"/></g>
+<g transform="translate(776,2328)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(873,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(970,2328)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1455,2328)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1552,2328)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1649,2328)"><use xlink:href="#rb-0"/></g>
+<g transform="translate(1746,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1940,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2037,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2328,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2425,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2619,2328)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2716,2328)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(776,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(970,2425)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1552,2425)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1649,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1746,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1843,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1940,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2037,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2425,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,2425)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(776,2522)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1067,2522)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1164,2522)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1358,2522)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1455,2522)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1552,2522)"><use xlink:href="#n_rb-0"/></g>
+<g transform="translate(1649,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1843,2522)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1940,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2037,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2134,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2231,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2328,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2425,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,2522)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2619,2522)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(970,2619)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(1164,2619)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,2619)"><use xlink:href="#lb-0"/></g>
+<g transform="translate(1455,2619)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(1552,2619)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1649,2619)"><use xlink:href="#lt-0"/></g>
+<g transform="translate(1940,2619)"><use xlink:href="#t-0"/></g>
+<g transform="translate(2328,2619)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2619,2619)"><use xlink:href="#t-0"/></g>
+<g transform="translate(1067,2716)"><use xlink:href="#r-0"/></g>
+<g transform="translate(1164,2716)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1261,2716)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(1358,2716)"><use xlink:href="#l-0"/></g>
+<g transform="translate(1843,2716)"><use xlink:href="#empty-0"/></g>
+<g transform="translate(2037,2716)"><use xlink:href="#r-0"/></g>
+<g transform="translate(2134,2716)"><use xlink:href="#l-0"/></g>
+<g transform="translate(2328,2716)"><use xlink:href="#rt-0"/></g>
+<g transform="translate(2425,2716)"><use xlink:href="#rect-0"/></g>
+<g transform="translate(2522,2716)"><use xlink:href="#l-0"/></g>
+<use fill-rule="evenodd" transform="translate(0,0)" xlink:href="#point-0"/>
+<use fill-rule="evenodd" transform="translate(2112,0)" xlink:href="#point-0"/>
+<use fill-rule="evenodd" transform="translate(0,2112)" xlink:href="#point-0"/>
+    </g>
+  </svg>
+                    </div>
+                </div>
+                <div class="qr-text">
+                    Отсканируйте QR-код
+                    или перейдите по ссылке: 
+                    <a href="https://clck.ru/3NxfeE" class="qr-link">Картриджи</a>
+                </div>
+            </div>
+        </section>
+            
+            <!-- Новый блок с информацией о месте проведения -->
+            <section class="location">
+                <h2>Место проведения</h2>
+                <div class="location-info">
+                    Банкет будет проходить по адресу:<br>
+                    г. Тула, с. Архангельское, ул. Яблочная
+                </div>
+                
+                <!-- Контейнер для карты OpenStreetMap -->
+                <div class="map-container" id="map"></div>
+                
+                <div class="transport-info">
+                    До места Вас довезет автобус от ЗАГСа.
+                </div>
+            </section>
+            
+            <!-- <section class="rsvp">
+                <button class="rsvp-btn">Подтвердить присутствие</button> -->
+                
+                <!-- Админ-панель -->
+                <!-- <div class="admin-panel">
+                    <h3>Для организаторов</h3>
+                    <button class="admin-btn" id="showAdminLogin">Доступ к списку гостей</button>
+                </div>
+            </section> -->
+            
+            <footer>
+                <p>Ваше присутствие — лучший подарок для нас <span class="heart">❤</span></p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Модальное окно для подтверждения -->
+    <div class="modal" id="rsvpModal">
+        <div class="modal-content">
+            <h3>Подтверждение присутствия</h3>
+            <form id="rsvpForm">
+                <div class="form-group">
+                    <label for="guestName">Ваше имя и фамилия</label>
+                    <input type="text" id="guestName" required placeholder="Например: Иван Иванов">
+                </div>
+                <div class="form-group">
+                    <label for="guestCount">Количество человек</label>
+                    <input type="number" id="guestCount" min="1" value="1" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="form-btn cancel-btn" id="cancelBtn">Отмена</button>
+                    <button type="submit" class="form-btn submit-btn">Подтвердить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно для ввода пароля -->
+    <div class="modal" id="passwordModal">
+        <div class="modal-content">
+            <h3>Введите пароль</h3>
+            <div class="password-form">
+                <div class="form-group">
+                    <label for="adminPassword">Пароль администратора</label>
+                    <div class="password-input-container">
+                        <input type="password" id="adminPassword" required placeholder="Введите пароль">
+                        <button type="button" class="password-toggle" id="passwordToggle">👁</button>
+                    </div>
+                </div>
+                <div class="error-message" id="passwordError">Неверный пароль. Попробуйте снова.</div>
+                <div class="form-actions">
+                    <button type="button" class="form-btn cancel-btn" id="cancelPasswordBtn">Отмена</button>
+                    <button type="button" class="form-btn submit-btn" id="submitPasswordBtn">Войти</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Создание динамических элементов фона
+        function createFloatingElements() {
+            const background = document.getElementById('weddingBackground');
+            const elements = ['heart', 'ring', 'flower', 'sparkle'];
+            const symbols = ['❤', '💍', '❀', '✦'];
+            
+            for (let i = 0; i < 30; i++) {
+                const element = document.createElement('div');
+                const elementType = elements[Math.floor(Math.random() * elements.length)];
+                
+                element.classList.add('floating-element', `floating-${elementType}`);
+                
+                // Добавляем символ для сердечек
+                if (elementType === 'heart') {
+                    element.innerHTML = symbols[0];
+                }
+                
+                // Случайная позиция
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 100;
+                
+                element.style.left = `${posX}%`;
+                element.style.top = `${posY}%`;
+                
+                // Случайная задержка анимации
+                const delay = Math.random() * 5;
+                const duration = 3 + Math.random() * 5;
+                
+                element.style.animationDelay = `${delay}s`;
+                element.style.animationDuration = `${duration}s`;
+                
+                // Случайный размер
+                const size = 15 + Math.random() * 20;
+                if (elementType !== 'heart') {
+                    element.style.width = `${size}px`;
+                    element.style.height = `${size}px`;
+                } else {
+                    element.style.fontSize = `${size}px`;
+                }
+                
+                // Случайный поворот
+                const rotation = Math.random() * 360;
+                element.style.transform = `rotate(${rotation}deg)`;
+                
+                background.appendChild(element);
+            }
+        }
+        
+        // Обратный отсчет до свадьбы
+        function updateCountdown() {
+            const weddingDate = new Date('September 27, 2025 09:40:00').getTime();
+            const now = new Date().getTime();
+            const distance = weddingDate - now;
+            
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+            
+            document.getElementById('days').textContent = days;
+            document.getElementById('hours').textContent = hours;
+            document.getElementById('minutes').textContent = minutes;
+            document.getElementById('seconds').textContent = seconds;
+        }
+        
+        // Инициализация карты
+        function initMap() {
+        // Координаты для с. Архангельское, Тула, ул. Яблочная
+        const mapCenter = [54.289101, 37.645619];
+        
+        // Создаем карту
+        const map = L.map('map').setView(mapCenter, 15);
+        
+        // Добавляем слой OpenStreetMap без атрибуции
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '' // Пустая строка вместо атрибуции
+        }).addTo(map);
+        
+        // Добавляем метку
+        L.marker(mapCenter)
+            .addTo(map)
+            .bindPopup('Место проведения банкета<br>г. Тула, с. Архангельское, ул. Яблочная')
+            .openPopup();
+        
+        // После загрузки карты удаляем элемент атрибуции
+        setTimeout(() => {
+            const attributionElement = document.querySelector('.leaflet-control-attribution');
+            if (attributionElement) {
+                attributionElement.remove();
+            }
+        }, 100);
+    }
+        
+        // Обработчики модальных окон
+        document.addEventListener('DOMContentLoaded', function() {
+            // Создание фона
+            createFloatingElements();
+            
+            // Запуск обратного отсчета
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+            
+            // Инициализация карты
+            initMap();
+            
+            // Модальное окно подтверждения
+            const rsvpBtn = document.querySelector('.rsvp-btn');
+            const rsvpModal = document.getElementById('rsvpModal');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const rsvpForm = document.getElementById('rsvpForm');
+            
+            rsvpBtn.addEventListener('click', function() {
+                rsvpModal.style.display = 'flex';
+            });
+            
+            cancelBtn.addEventListener('click', function() {
+                rsvpModal.style.display = 'none';
+            });
+            
+            rsvpForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const guestName = document.getElementById('guestName').value;
+                const guestCount = document.getElementById('guestCount').value;
+                
+                // Сохранение в localStorage (в реальном приложении отправляли бы на сервер)
+                const rsvpData = {
+                    name: guestName,
+                    count: guestCount,
+                    date: new Date().toLocaleString()
+                };
+                
+                let guests = JSON.parse(localStorage.getItem('weddingGuests')) || [];
+                guests.push(rsvpData);
+                localStorage.setItem('weddingGuests', JSON.stringify(guests));
+                
+                alert(`Спасибо, ${guestName}! Ваше присутствие подтверждено.`);
+                rsvpModal.style.display = 'none';
+                rsvpForm.reset();
+            });
+            
+            // Админ-панель
+            const showAdminLoginBtn = document.getElementById('showAdminLogin');
+            const passwordModal = document.getElementById('passwordModal');
+            const cancelPasswordBtn = document.getElementById('cancelPasswordBtn');
+            const submitPasswordBtn = document.getElementById('submitPasswordBtn');
+            const passwordToggle = document.getElementById('passwordToggle');
+            const adminPassword = document.getElementById('adminPassword');
+            const passwordError = document.getElementById('passwordError');
+            
+            showAdminLoginBtn.addEventListener('click', function() {
+                passwordModal.style.display = 'flex';
+            });
+            
+            cancelPasswordBtn.addEventListener('click', function() {
+                passwordModal.style.display = 'none';
+                passwordError.style.display = 'none';
+                adminPassword.value = '';
+            });
+            
+            submitPasswordBtn.addEventListener('click', function() {
+                // Простой пароль для демонстрации (в реальном приложении должно быть надежнее)
+                if (adminPassword.value === 'admin123') {
+                    passwordModal.style.display = 'none';
+                    passwordError.style.display = 'none';
+                    adminPassword.value = '';
+                    
+                    // Показать список гостей
+                    showGuestList();
+                } else {
+                    passwordError.style.display = 'block';
+                }
+            });
+            
+            // Переключение видимости пароля
+            passwordToggle.addEventListener('click', function() {
+                if (adminPassword.type === 'password') {
+                    adminPassword.type = 'text';
+                } else {
+                    adminPassword.type = 'password';
+                }
+            });
+            
+            // Закрытие модальных окон при клике вне их
+            window.addEventListener('click', function(e) {
+                if (e.target === rsvpModal) {
+                    rsvpModal.style.display = 'none';
+                }
+                if (e.target === passwordModal) {
+                    passwordModal.style.display = 'none';
+                    passwordError.style.display = 'none';
+                    adminPassword.value = '';
+                }
+            });
+        });
+        
+        // Показать список гостей
+        function showGuestList() {
+            const guests = JSON.parse(localStorage.getItem('weddingGuests')) || [];
+            const adminPanel = document.querySelector('.admin-panel');
+            
+            // Создаем контейнер для списка гостей
+            let guestList = document.querySelector('.guest-list');
+            if (!guestList) {
+                guestList = document.createElement('div');
+                guestList.classList.add('guest-list');
+                adminPanel.appendChild(guestList);
+            }
+            
+            // Очищаем предыдущий список
+            guestList.innerHTML = '';
+            
+            if (guests.length === 0) {
+                guestList.innerHTML = '<p style="text-align: center; padding: 20px;">Пока нет подтвержденных гостей</p>';
+            } else {
+                // Добавляем заголовок
+                const title = document.createElement('h3');
+                title.textContent = 'Список гостей';
+                title.style.textAlign = 'center';
+                title.style.marginBottom = '15px';
+                guestList.appendChild(title);
+                
+                // Добавляем гостей
+                guests.forEach(guest => {
+                    const guestItem = document.createElement('div');
+                    guestItem.classList.add('guest-item');
+                    
+                    const guestInfo = document.createElement('div');
+                    guestInfo.classList.add('guest-info');
+                    
+                    const guestName = document.createElement('div');
+                    guestName.classList.add('guest-name');
+                    guestName.textContent = guest.name;
+                    
+                    const guestDate = document.createElement('div');
+                    guestDate.classList.add('guest-date');
+                    guestDate.textContent = `Подтверждено: ${guest.date}`;
+                    
+                    guestInfo.appendChild(guestName);
+                    guestInfo.appendChild(guestDate);
+                    
+                    const guestCount = document.createElement('div');
+                    guestCount.classList.add('guest-count');
+                    guestCount.textContent = `${guest.count} чел.`;
+                    
+                    guestItem.appendChild(guestInfo);
+                    guestItem.appendChild(guestCount);
+                    
+                    guestList.appendChild(guestItem);
+                });
+                
+                // Добавляем общее количество
+                const totalCount = guests.reduce((sum, guest) => sum + parseInt(guest.count), 0);
+                const totalElement = document.createElement('div');
+                totalElement.classList.add('guest-count');
+                totalElement.textContent = `Всего гостей: ${totalCount} человек`;
+                guestList.appendChild(totalElement);
+                
+                // Кнопка экспорта
+                const exportBtn = document.createElement('button');
+                exportBtn.classList.add('export-btn');
+                exportBtn.textContent = 'Экспорт в CSV';
+                exportBtn.addEventListener('click', exportGuestsToCSV);
+                guestList.appendChild(exportBtn);
+            }
+            
+            // Показываем список
+            guestList.classList.add('show');
+        }
+        
+        // Экспорт гостей в CSV
+        function exportGuestsToCSV() {
+            const guests = JSON.parse(localStorage.getItem('weddingGuests')) || [];
+            
+            if (guests.length === 0) {
+                alert('Нет данных для экспорта');
+                return;
+            }
+            
+            // Создаем CSV содержимое
+            let csvContent = "Имя,Количество,Дата подтверждения\n";
+            guests.forEach(guest => {
+                csvContent += `"${guest.name}",${guest.count},"${guest.date}"\n`;
+            });
+            
+            // Создаем временную ссылку для скачивания
+            const encodedUri = encodeURI("data:text/csv;charset=utf-8," + csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "wedding_guests.csv");
+            document.body.appendChild(link);
+            
+            // Запускаем скачивание
+            link.click();
+            
+            // Удаляем ссылку
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
